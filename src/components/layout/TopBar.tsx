@@ -1,3 +1,4 @@
+import { AdminPasswordsButton } from "../AdminPasswordsButton";
 import React from 'react';
 import { Search, Plus, Shield, LogIn, LogOut, Menu, KeyRound } from 'lucide-react';
 import { UserRole } from '../../types';
@@ -102,6 +103,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <KeyRound size={13} />
               <span>Change Password</span>
             </button>
+            <AdminPasswordsButton />
             <button
               type="button"
               onClick={() => signOut()}
