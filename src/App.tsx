@@ -4,7 +4,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { TopBar } from './components/layout/TopBar';
 import { ConfigWarning } from './components/common/ConfigWarning';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { AuthModal } from './components/auth/AuthModal';
+import { AuthModal, AuthModalMode } from './components/auth/AuthModal';
 import { DashboardView } from './features/dashboard/DashboardView';
 import { LeadsView } from './features/leads/LeadsView';
 import { FollowUpsView } from './features/followups/FollowUpsView';
@@ -31,7 +31,7 @@ function AppContent() {
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'signin' | 'signup'>('signin');
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('signin');
   const [isGuestDemoMode, setIsGuestDemoMode] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -42,8 +42,17 @@ function AppContent() {
     profile,
     role: currentRole,
     setDemoRole,
-    isSupabaseConnected
+    isSupabaseConnected,
+    isPasswordRecovery
   } = useAuth();
+
+  // Automatically open Set New Password modal when returning via a password reset email link
+  useEffect(() => {
+    if (isPasswordRecovery) {
+      setAuthModalMode('reset');
+      setIsAuthModalOpen(true);
+    }
+  }, [isPasswordRecovery]);
 
   // Core Data State
   const [leads, setLeads] = useState<Lead[]>(MOCK_LEADS);
@@ -450,7 +459,7 @@ function AppContent() {
         setCurrentRole={setDemoRole}
         userName={activeUserName}
         onOpenAuth={() => {
-          setAuthModalMode('signin');
+          setAuthModalMode(user ? 'forgot' : 'signin');
           setIsAuthModalOpen(true);
         }}
         isOpen={isMenuOpen}
@@ -473,6 +482,10 @@ function AppContent() {
           currentRole={currentRole}
           onOpenAuthModal={() => {
             setAuthModalMode('signin');
+            setIsAuthModalOpen(true);
+          }}
+          onOpenResetPassword={() => {
+            setAuthModalMode('forgot');
             setIsAuthModalOpen(true);
           }}
           onToggleMenu={() => setIsMenuOpen((o) => !o)}

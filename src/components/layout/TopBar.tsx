@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Plus, Shield, LogIn, LogOut, Menu } from 'lucide-react';
+import { Search, Plus, Shield, LogIn, LogOut, Menu, KeyRound } from 'lucide-react';
 import { UserRole } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
@@ -9,6 +9,7 @@ interface TopBarProps {
   onOpenCreateLead: () => void;
   currentRole: UserRole;
   onOpenAuthModal: () => void;
+  onOpenResetPassword: () => void;
   onToggleMenu: () => void;
   menuOpen?: boolean;
 }
@@ -19,6 +20,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenCreateLead,
   currentRole,
   onOpenAuthModal,
+  onOpenResetPassword,
   onToggleMenu,
   menuOpen
 }) => {
@@ -79,6 +81,27 @@ export const TopBar: React.FC<TopBarProps> = ({
             >
               {profile?.full_name || user.email?.split('@')[0]}
             </span>
+            <button
+              type="button"
+              onClick={onOpenResetPassword}
+              title="Send password reset link to email"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '6px 10px',
+                background: '#eef2ff',
+                border: '1px solid #c7d2fe',
+                borderRadius: '6px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                color: '#4338ca'
+              }}
+            >
+              <KeyRound size={13} />
+              <span>Change Password</span>
+            </button>
             <button
               type="button"
               onClick={() => signOut()}

@@ -11,8 +11,12 @@ interface AuthContextType {
   role: UserRole;
   isLoading: boolean;
   isSupabaseConnected: boolean;
+  isPasswordRecovery: boolean;
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUpWithPassword: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
+  requestPasswordReset: (email: string) => Promise<{ error: Error | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
+  cancelPasswordRecovery: () => void;
   signOut: () => Promise<void>;
   // Workshop mode switchers
   setDemoRole: (role: UserRole) => void;
@@ -25,6 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
 
   // Workshop demo role fallback when Supabase is unconfigured or in demo mode
   const [demoRole, setDemoRole] = useState<UserRole>('admin');
@@ -85,9 +90,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Listen for auth changes
     const {
       data: { subscription }
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
+
       if (session?.user) {
         const userProfile = await fetchProfile(session.user.id);
         setProfile(userProfile || {
@@ -100,6 +110,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setIsLoading(false);
     });
+
+    // Fallback: detect recovery link parameters if already in the URL on load
+    if (window.location.hash.includes('type=recovery') || window.location.search.includes('type=recovery')) {
+      setIsPasswordRecovery(true);
+    }
 
     return () => {
       subscription.unsubscribe();
@@ -130,6 +145,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error: error ? new Error(error.message) : null };
   };
 
+  const requestPasswordReset = async (email: string) => {
+    if (!supabase) {
+      return { error: new Error('Supabase is not configured.') };
+    }
+    const redirectTo = `${window.location.origin}/`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const clearRecoveryUrlParams = () => {
+    if (
+      window.location.hash.includes('type=recovery') ||
+      window.location.hash.includes('access_token=') ||
+      window.location.search.includes('type=recovery') ||
+      window.location.search.includes('code=')
+    ) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    if (!supabase) {
+      return { error: new Error('Supabase is not configured.') };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (!error) {
+      setIsPasswordRecovery(false);
+      clearRecoveryUrlParams();
+    }
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const cancelPasswordRecovery = () => {
+    setIsPasswordRecovery(false);
+    clearRecoveryUrlParams();
+  };
+
   const signOut = async () => {
     if (supabase) {
       await supabase.auth.signOut();
@@ -137,6 +189,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setSession(null);
     setProfile(null);
+    setIsPasswordRecovery(false);
   };
 
   // Determine effective role
@@ -156,8 +209,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: effectiveRole,
         isLoading,
         isSupabaseConnected,
+        isPasswordRecovery,
         signInWithPassword,
         signUpWithPassword,
+        requestPasswordReset,
+        updatePassword,
+        cancelPasswordRecovery,
         signOut,
         setDemoRole
       }}
