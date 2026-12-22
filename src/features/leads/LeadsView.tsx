@@ -13,6 +13,8 @@ import {
   RotateCcw,
   AlertCircle
 } from 'lucide-react';
+import { ContactButtons } from '../messaging/contact';
+import { fmtDate, fmtDateTime } from '../../lib/format';
 import { Lead, LeadStatus, Profile, FollowUp, Activity, UserRole } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { COURSES, LEAD_SOURCES, LEAD_STATUSES } from '../../constants';
@@ -346,7 +348,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+            <table className="cards-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   <th style={{ padding: '12px 16px' }}>Student Name</th>
@@ -373,7 +375,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                       <td style={{ padding: '14px 16px' }}>
                         <div style={{ fontWeight: 600, color: '#0f172a' }}>{lead.full_name}</div>
                         <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                          Added {new Date(lead.created_at).toLocaleDateString()}
+                          Added {fmtDate(lead.created_at)}
                         </div>
                       </td>
 
@@ -395,6 +397,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                               <Mail size={12} color="#64748b" /> {lead.email}
                             </span>
                           )}
+                          <ContactButtons name={lead.full_name} phone={lead.phone} leadId={lead.id} />
                         </div>
                       </td>
 
@@ -716,7 +719,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                           <div>
                             <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#0f172a' }}>{f.note}</span>
                             <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b' }}>
-                              Due: {new Date(f.due_at).toLocaleString()}
+                              Due: {fmtDateTime(f.due_at)}
                             </span>
                           </div>
                           <span
@@ -753,7 +756,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                         <div key={a.id} style={{ fontSize: '0.8rem', padding: '6px 0', borderBottom: '1px solid #f1f5f9' }}>
                           <span style={{ color: '#0f172a' }}>{a.description}</span>
                           <span style={{ display: 'block', color: '#94a3b8', fontSize: '0.72rem' }}>
-                            {new Date(a.created_at).toLocaleString()}
+                            {fmtDateTime(a.created_at)}
                           </span>
                         </div>
                       ))}
@@ -771,7 +774,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           <div style={{ background: '#ffffff', borderRadius: '12px', width: '100%', maxWidth: '440px', padding: '20px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             <h3 style={{ margin: '0 0 8px 0', color: '#991b1b', fontSize: '1.1rem' }}>Mark Enquiry as Lost</h3>
             <p style={{ margin: '0 0 16px 0', color: '#64748b', fontSize: '0.85rem' }}>
-              Per BrightPath CRM standards, please record why <strong>{lostReasonModalLead.full_name}</strong> is dropping out.
+              Please record why <strong>{lostReasonModalLead.full_name}</strong> is dropping out.
             </p>
 
             <textarea

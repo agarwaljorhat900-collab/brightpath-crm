@@ -10,7 +10,9 @@ export type ActivityType =
   | 'note_added'
   | 'follow_up_scheduled'
   | 'follow_up_completed'
-  | 'lead_updated';
+  | 'lead_updated'
+  | 'whatsapp_click'
+  | 'call_click';
 
 export interface Profile {
   id: string;

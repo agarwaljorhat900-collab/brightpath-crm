@@ -44,7 +44,7 @@ export const ActivitiesView: React.FC<ActivitiesViewProps> = ({
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays === 1) return 'Yesterday';
     if (diffDays < 7) return `${diffDays}d ago`;
-    return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    return date.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
   };
 
   // Activity Icon & Style Resolver

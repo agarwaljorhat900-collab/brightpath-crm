@@ -109,7 +109,8 @@ export const AdminPanel: React.FC<Props> = ({ profiles, leads, isLive, currentUs
                                     {active ? 'Deactivate' : 'Activate'}
                                 </button>
                                 <button type="button" style={small} disabled={busy}
-                                    onClick={() => call({ action: 'reset', userId: p.id }, 'Password reset email sent')}>
+                                    onClick={() => supabase?.functions.invoke('password-otp', { body: { action: 'request', email: p.email } })
+                                        .then(() => setMsg('Code sent. They enter it under "Forgot password".'))}>
                                     Send reset email
                                 </button>
                             </div>

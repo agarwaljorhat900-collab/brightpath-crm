@@ -1,3 +1,5 @@
+import { inr } from '../../lib/format';
+import { RevenueCard } from './RevenueCard';
 import React, { useState } from 'react';
 import {
   Users,
@@ -235,14 +237,17 @@ const TrendLineChart: React.FC<{ leads: Lead[] }> = ({ leads }) => {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
-    const count = leads.filter((l) => l.created_at.split('T')[0] === dateStr).length;
+    const istDay = (v: Date) => v.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const dateStr = istDay(d);
+    const count = leads.filter((l) => istDay(new Date(l.created_at)) === dateStr).length;
     days.push({
       label: d.toLocaleDateString(undefined, { weekday: 'short' }),
       date: dateStr,
       count
     });
   }
+
+  if (days.every((d) => d.count === 0)) return <p style={{ color: '#64748b' }}>No enquiries in the last 7 days.</p>;
 
   const maxCount = Math.max(...days.map((d) => d.count), 1);
   const W = 420; const H = 100; const PAD = 20;
@@ -366,7 +371,7 @@ const RevenueBarChart: React.FC<{ leads: Lead[] }> = ({ leads }) => {
           <g key={frac}>
             <line x1={PAD} y1={y} x2={PAD + plotW} y2={y} stroke="#f1f5f9" strokeWidth="1" strokeDasharray="4 4" />
             <text x={PAD - 4} y={y + 4} textAnchor="end" fontSize="9" fill="#94a3b8" fontFamily="inherit">
-              {formatINR(frac * maxVal)}
+              {inr(frac * maxVal)}
             </text>
           </g>
         );
@@ -398,7 +403,7 @@ const RevenueBarChart: React.FC<{ leads: Lead[] }> = ({ leads }) => {
               <g>
                 <rect x={x - 10} y={y - 36} width={barW + 20} height={28} rx="5" fill="#0f172a" />
                 <text x={x + barW / 2} y={y - 22} textAnchor="middle" fontSize="10" fill="#fff" fontWeight="700" fontFamily="inherit">
-                  {formatINR(c.value)}
+                  {inr(c.value)}
                 </text>
                 <text x={x + barW / 2} y={y - 10} textAnchor="middle" fontSize="9" fill="#94a3b8" fontFamily="inherit">
                   {c.count} lead{c.count > 1 ? 's' : ''}
@@ -444,18 +449,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const convertedLeads = leads.filter((l) => l.status === 'Converted').length;
   const lostLeads = leads.filter((l) => l.status === 'Lost').length;
   const conversionRate = totalLeads > 0 ? ((convertedLeads / totalLeads) * 100).toFixed(1) : '0.0';
-
-  // Admin-only: estimated total revenue potential
-  const totalRevenuePotential = isAdmin
-    ? leads
-      .filter((l) => l.status !== 'Lost')
-      .reduce((sum, l) => sum + (COURSE_TUITION_MAP[l.course_interest] || 40000), 0)
-    : 0;
-
-  const formatINR = (val: number) => {
-    if (val >= 100000) return `₹${(val / 100000).toFixed(1)}L`;
-    return `₹${(val / 1000).toFixed(0)}K`;
-  };
 
   // Overdue & upcoming
   const overdueFollowUps = followUps.filter(
@@ -513,7 +506,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (diffSec < 60) return 'Just now';
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
   };
 
   const getInitials = (name: string) =>
@@ -568,7 +561,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
 
           <h1 style={{ fontSize: '1.65rem', fontWeight: 800, margin: 0, letterSpacing: '-0.02em', color: '#ffffff' }}>
-            BrightPath Academy Admissions Intelligence
+            Admissions Intelligence
           </h1>
           <p style={{ margin: '6px 0 0 0', fontSize: '0.875rem', color: '#cbd5e1' }}>
             Real-time enrollment metrics, student candidate progression, and counselor action queue.
@@ -740,56 +733,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div style={{ flex: 1, height: '1px', background: 'linear-gradient(to left, #e2e8f0, transparent)' }} />
           </div>
 
-          {/* Revenue Potential KPI */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)',
-              borderRadius: '14px',
-              padding: '20px 24px',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '16px',
-              boxShadow: '0 8px 24px -4px rgba(79,70,229,0.2)'
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                <IndianRupee size={18} color="#a5b4fc" />
-                <span style={{ fontSize: '0.8rem', color: '#a5b4fc', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Estimated Tuition Revenue Potential
-                </span>
-              </div>
-              <div style={{ fontSize: '2.4rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-                {formatINR(totalRevenuePotential)}
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
-                Based on {leads.filter((l) => l.status !== 'Lost').length} active leads in pipeline × estimated course fees
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#86efac' }}>
-                  {formatINR(convertedLeads * 46000)}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Fees Realised</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#fbbf24' }}>
-                  {formatINR((qualifiedLeads + contactedLeads) * 46000)}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>In-Pipeline Value</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f87171' }}>
-                  {formatINR(lostLeads * 46000)}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>Revenue Lost</div>
-              </div>
-            </div>
-          </div>
+          <RevenueCard leads={leads} estimates={COURSE_TUITION_MAP} />
 
           {/* Three-column chart row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
@@ -815,7 +759,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
                     Enquiry Source Mix
                   </h3>
-                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>Where students discover BrightPath</span>
+                  <span style={{ fontSize: '0.76rem', color: '#64748b' }}>Where students discover you</span>
                 </div>
                 <PieChart size={18} color="#0ea5e9" />
               </div>
@@ -924,7 +868,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '8px', background: '#fef2f2', borderRadius: '8px', padding: '10px 12px' }}>
                   <TrendingDown size={14} color="#dc2626" />
                   <span style={{ fontSize: '0.78rem', color: '#b91c1c' }}>
-                    <strong>{lostLeads}</strong> lead{lostLeads > 1 ? 's' : ''} marked Lost — {formatINR(lostLeads * 46000)} potential revenue not realised.
+                    <strong>{lostLeads}</strong> lead{lostLeads > 1 ? 's' : ''} marked Lost — {inr(lostLeads * 46000)} potential revenue not realised.
                   </span>
                 </div>
               )}
@@ -1102,7 +1046,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {upcomingFollowUps.slice(0, 4).map((f) => {
-                const dueDate = new Date(f.due_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const dueDate = new Date(f.due_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
                 return (
                   <div key={f.id} onClick={() => onNavigateTab('followups')} className="dashboard-interactive-row" title="Click to view in Follow-ups tab">
                     <div style={{ width: '100%' }}>

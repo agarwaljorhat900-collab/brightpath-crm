@@ -10,6 +10,12 @@ import { LeadsView } from './features/leads/LeadsView';
 import { FollowUpsView } from './features/followups/FollowUpsView';
 import { ActivitiesView } from './features/activities/ActivitiesView';
 import { AdminPanel } from './features/admin/AdminPanel';
+import { BatchesView } from './features/batches/BatchesView';
+import { SettingsView } from './features/messaging/SettingsView';
+import { PublicPage } from './features/public/PublicPage';
+import { useInstitute } from './lib/institute';
+import { fmtDateTime, titleCase, cleanPhone } from './lib/format';
+import { toCsv, parseCsv, download } from './lib/csv';
 import { useAuth } from './context/AuthContext';
 import { leadService } from './services/leadService';
 import { followUpService } from './services/followUpService';
@@ -48,6 +54,11 @@ function AppContent() {
     hasNoAccess,
     signOut
   } = useAuth();
+  const { institute, reload: reloadInstitute } = useInstitute(user?.id);
+
+  useEffect(() => {
+    if (user && profile?.role === 'counsellor') setActiveTab('followups');
+  }, [user, profile?.role]);
 
   // Automatically open Set New Password modal when returning via a password reset email link
   useEffect(() => {
@@ -100,7 +111,7 @@ function AppContent() {
       }
 
       if (user && leadsRes.data !== null) {
-        setLeads(leadsRes.data);
+        setLeads(leadsRes.data.map((l) => ({ ...l, full_name: titleCase(l.full_name) })));
       }
       if (user && followUpsRes.data !== null) {
         setFollowUps(followUpsRes.data);
@@ -344,7 +355,7 @@ function AppContent() {
       lead_id: leadId,
       actor_id: activeUserId,
       activity_type: 'follow_up_scheduled',
-      description: `Follow-up scheduled for ${new Date(dueAt).toLocaleString()}: "${note}"`,
+      description: `Follow-up scheduled for ${fmtDateTime(dueAt)}: "${note}"`,
       created_at: new Date().toISOString(),
       actor: { id: activeUserId, full_name: activeUserName, role: currentRole }
     };
@@ -371,7 +382,7 @@ function AppContent() {
           lead_id: leadId,
           actor_id: user.id,
           activity_type: 'follow_up_scheduled',
-          description: `Follow-up scheduled for ${new Date(dueAt).toLocaleString()}: "${note}"`
+          description: `Follow-up scheduled for ${fmtDateTime(dueAt)}: "${note}"`
         });
         refreshLiveSupabaseData();
       } catch (err) {
@@ -435,6 +446,29 @@ function AppContent() {
     }
   };
 
+  const handleExport = () => {
+    download('enquiries.csv', toCsv([['name', 'phone', 'email', 'course', 'source', 'status'],
+      ...accessibleLeads.map((l) => [l.full_name, l.phone, l.email ?? '', l.course_interest, l.source, l.status])]));
+  };
+
+  const handleImport = async (file: File) => {
+    const [head, ...rows] = parseCsv(await file.text());
+    const at = (n: string) => head?.findIndex((h) => h.trim().toLowerCase() === n) ?? -1;
+    if (at('name') < 0 || at('phone') < 0) return showNotice('The CSV needs "name" and "phone" columns.');
+    const seen = new Set(leads.map((l) => cleanPhone(l.phone)));
+    let added = 0, skipped = 0;
+    for (const r of rows.slice(0, 500)) {
+      const full_name = r[at('name')]?.trim();
+      const phone = cleanPhone(r[at('phone')] ?? '');
+      if (!full_name || phone.length < 11 || seen.has(phone)) { skipped++; continue; }
+      seen.add(phone);
+      await handleCreateLead({ full_name, phone, email: r[at('email')] || null, course_interest: r[at('course')] || 'Not sure',
+        source: r[at('source')] || 'CSV import', status: 'New', assigned_to: activeUserId });
+      added++;
+    }
+    showNotice(`Imported ${added}. Skipped ${skipped + Math.max(rows.length - 500, 0)} (duplicate, invalid or over 500).`);
+  };
+
   const handleQuickAddEnquiry = () => {
     setActiveTab('leads');
     const addBtn = document.getElementById('btn-add-enquiry');
@@ -454,6 +488,8 @@ function AppContent() {
     <div className="crm-container">
       {/* Sidebar Navigation */}
       <Sidebar
+        brandName={institute?.name ?? 'Coaching CRM'}
+        logoUrl={institute?.logo_url}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         leadsCount={accessibleLeads.length}
@@ -584,7 +620,7 @@ function AppContent() {
               </h2>
 
               <p style={{ color: '#64748b', fontSize: '0.88rem', lineHeight: 1.6, margin: '0 0 28px' }}>
-                BrightPath Academy CRM contains confidential student admission enquiries. Please sign in with your staff credentials to access your leads and follow-ups.
+                This CRM contains confidential student admission enquiries. Please sign in with your staff credentials to access your leads and follow-ups.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -706,6 +742,23 @@ function AppContent() {
               )}
 
               {activeTab === 'leads' && (
+                <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+                  <button type="button" className="btn" onClick={handleExport}>Export CSV</button>
+                  {currentRole !== 'counsellor' && (
+                    <label className="btn">Import CSV
+                      <input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = ''; }} />
+                    </label>
+                  )}
+                </div>
+              )}
+              {activeTab === 'batches' && (
+                <BatchesView role={currentRole} userId={activeUserId} leads={accessibleLeads} onChanged={refreshLiveSupabaseData} />
+              )}
+              {activeTab === 'settings' && currentRole !== 'counsellor' && (
+                <SettingsView institute={institute} onSaved={reloadInstitute} />
+              )}
+
+              {activeTab === 'leads' && (
                 <LeadsView
                   leads={accessibleLeads}
                   profiles={profiles.filter((p) => p.is_active !== false)}
@@ -809,6 +862,10 @@ function AppContent() {
 }
 
 export default function App() {
+  const [, kind, value] = window.location.pathname.split('/');
+  if (value && (kind === 'enquire' || kind === 'batch')) {
+    return <ErrorBoundary>{kind === 'enquire' ? <PublicPage slug={value} /> : <PublicPage token={value} />}</ErrorBoundary>;
+  }
   return (
     <ErrorBoundary>
       <AppContent />

@@ -14,6 +14,8 @@ import { UserRole } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
+  brandName: string;
+  logoUrl?: string | null;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   leadsCount: number;
@@ -27,6 +29,8 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  brandName,
+  logoUrl,
   activeTab,
   setActiveTab,
   leadsCount,
@@ -50,12 +54,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Brand Header */}
       <div className="brand-header">
         <div className="brand-icon">
-          <GraduationCap size={22} color="#ffffff" />
+          {logoUrl ? <img src={logoUrl} alt="" width={28} height={28} /> : <GraduationCap size={22} color="#ffffff" />}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <span className="brand-title">BrightPath</span>
+          <span className="brand-title">{brandName}</span>
           <span style={{ fontSize: '0.7rem', color: '#94a3b8', letterSpacing: '0.05em' }}>
-            ACADEMY CRM
+            CRM
           </span>
         </div>
         <span
@@ -127,6 +131,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <History size={18} />
           <span>Activity Log</span>
         </button>
+
+        <button type="button" className={`nav-item ${activeTab === 'batches' ? 'active' : ''}`} onClick={() => go('batches')}>
+          <GraduationCap size={18} />
+          <span>Batches</span>
+        </button>
+
+        {currentRole !== 'counsellor' && (
+          <button type="button" className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => go('settings')}>
+            <Settings size={18} />
+            <span>Settings</span>
+          </button>
+        )}
 
         {currentRole === 'admin' && (
           <button

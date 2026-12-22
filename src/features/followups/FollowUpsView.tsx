@@ -1,4 +1,7 @@
+import { useAuth } from '../../context/AuthContext';
 import React, { useState } from 'react';
+import { ContactButtons } from '../messaging/contact';
+import { fmtDate, fmtDateTime } from '../../lib/format';
 import {
   CalendarCheck,
   Clock,
@@ -29,7 +32,7 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
   onSelectLead,
   onScheduleFollowUp
 }) => {
-  const [filter, setFilter] = useState<'all' | 'overdue' | 'upcoming' | 'completed'>('all');
+  const [filter, setFilter] = useState<'today' | 'all' | 'overdue' | 'upcoming' | 'completed'>(useAuth().role === 'counsellor' ? 'today' : 'all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(leads[0]?.id || '');
   const [dueAt, setDueAt] = useState<string>('');
@@ -68,6 +71,10 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
     const isOverdue = item.status === 'pending' && new Date(item.due_at) < now;
     const isUpcoming = item.status === 'pending' && new Date(item.due_at) >= now;
 
+    if (filter === 'today') {
+      const day = (v: Date) => v.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      return item.status === 'pending' && day(new Date(item.due_at)) <= day(now); // today and overdue
+    }
     if (filter === 'overdue') return isOverdue;
     if (filter === 'upcoming') return isUpcoming;
     if (filter === 'completed') return item.status === 'completed';
@@ -143,6 +150,11 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
 
       {/* Filter Tabs & Counter Chips */}
       <div style={{ display: 'flex', gap: '8px', background: '#ffffff', padding: '6px', borderRadius: '10px', border: '1px solid #e2e8f0', width: 'fit-content' }}>
+        <button type="button" className="btn" aria-pressed={filter === 'today'} onClick={() => setFilter('today')}
+          style={filter === 'today' ? { background: '#0f172a', color: '#fff' } : undefined}>
+          Today
+        </button>
+
         <button
           type="button"
           onClick={() => setFilter('all')}
@@ -289,7 +301,7 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
                         transition: 'color 0.15s ease, transform 0.1s ease'
                       }}
                     >
-                      <CheckCircle2 size={24} />
+                      {isOverdue ? <AlertTriangle size={24} /> : <CheckCircle2 size={24} />}
                     </button>
 
                     <div style={{ flex: 1 }}>
@@ -336,7 +348,7 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
                               fontWeight: 600
                             }}
                           >
-                            Completed {item.completed_at ? `on ${new Date(item.completed_at).toLocaleDateString()}` : ''}
+                            Completed {item.completed_at ? `on ${fmtDate(item.completed_at)}` : ''}
                           </span>
                         )}
                       </div>
@@ -345,7 +357,7 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginTop: '8px', fontSize: '0.78rem', color: '#64748b' }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                           <Clock size={13} color={isOverdue ? '#ef4444' : '#64748b'} />
-                          <span>{new Date(item.due_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                          <span>{fmtDateTime(item.due_at)}</span>
                         </span>
 
                         {item.assignee && (
@@ -359,6 +371,7 @@ export const FollowUpsView: React.FC<FollowUpsViewProps> = ({
                   </div>
 
                   {/* Student Deep-Link Card */}
+                  {relatedLead && <ContactButtons name={relatedLead.full_name} phone={relatedLead.phone} leadId={relatedLead.id} />}
                   {relatedLead && (
                     <button
                       type="button"

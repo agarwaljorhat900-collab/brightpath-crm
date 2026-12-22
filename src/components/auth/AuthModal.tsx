@@ -7,11 +7,11 @@ import {
   X,
   Mail,
   KeyRound,
-  ArrowLeft,
   Eye,
   EyeOff
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { OtpReset } from './OtpReset';
 
 export type AuthModalMode = 'signin' | 'forgot' | 'reset';
 
@@ -25,7 +25,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
   const {
     user,
     signInWithPassword,
-    requestPasswordReset,
     updatePassword,
     cancelPasswordRecovery,
     isSupabaseConnected,
@@ -97,21 +96,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
         } else {
           onClose();
         }
-      } else if (mode === 'forgot') {
-        const targetEmail = email.trim();
-        if (!targetEmail) {
-          setErrorMsg('Please enter your registered email address.');
-          setLoading(false);
-          return;
-        }
-        const { error } = await requestPasswordReset(targetEmail);
-        if (error) {
-          setErrorMsg(error.message);
-        } else {
-          setSuccessMsg(
-            'If this email exists, a reset link was sent. Check your inbox and spam folder.'
-          );
-        }
       } else if (mode === 'reset') {
         if (password.length < 8) {
           setErrorMsg('New password must be at least 8 characters long.');
@@ -145,11 +129,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
     mode === 'signin'
       ? 'Sign in to access your student leads pipeline'
       : mode === 'forgot'
-        ? 'We will email a secure password reset link to your Gmail'
-        : 'Choose a strong new password for your BrightPath account';
+        ? 'We will email you a 4-digit code'
+        : 'Choose a strong new password for your account';
 
   const heading =
-    mode === 'forgot' ? 'Reset Password' : mode === 'reset' ? 'Set New Password' : 'BrightPath CRM';
+    mode === 'forgot' ? 'Reset Password' : mode === 'reset' ? 'Set New Password' : 'Staff sign in';
 
   return (
     <div
@@ -283,7 +267,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
             </div>
           )}
 
-          {resetComplete ? (
+          {mode === 'forgot' ? (
+            <OtpReset initialEmail={email} onBack={() => (user ? onClose() : switchMode('signin'))} />
+          ) : resetComplete ? (
             <button
               type="button"
               onClick={onClose}
@@ -295,11 +281,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                 justifyContent: 'center'
               }}
             >
-              Continue to BrightPath CRM
+              Continue
             </button>
           ) : (
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {mode !== 'reset' && (
+              {mode === 'signin' && (
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
                     Email Address
@@ -437,19 +423,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
               >
                 {loading ? (
                   <span>
-                    {mode === 'forgot'
-                      ? 'Sending Reset Link...'
-                      : mode === 'reset'
+                    {mode === 'reset'
                         ? 'Updating Password...'
                         : 'Authenticating...'}
                   </span>
                 ) : mode === 'signin' ? (
                   <>
                     <LogIn size={16} /> <span>Sign In</span>
-                  </>
-                ) : mode === 'forgot' ? (
-                  <>
-                    <Mail size={16} /> <span>Send Reset Link to Email</span>
                   </>
                 ) : (
                   <>
@@ -458,34 +438,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, initialMo
                 )}
               </button>
 
-              {mode === 'forgot' && !user && (
-                <button
-                  type="button"
-                  onClick={() => switchMode('signin')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#64748b',
-                    fontSize: '0.82rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    marginTop: '2px'
-                  }}
-                >
-                  <ArrowLeft size={14} />
-                  <span>Back to Sign In</span>
-                </button>
-              )}
-
-              {mode === 'forgot' && user && (
-                <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#64748b', textAlign: 'center' }}>
-                  You can also click the link sent to your inbox to update your password safely.
-                </p>
-              )}
             </form>
           )}
 

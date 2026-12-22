@@ -17,19 +17,19 @@ Deno.serve(async (req) => {
     const token = req.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
     const { data: { user } } = await db.auth.getUser(token);
     if (!user) return reply({ error: 'Please sign in again.' }, 401);
-    const { data: me } = await db.from('profiles').select('role,is_active').eq('id', user.id).single();
+    const { data: me } = await db.from('profiles').select('role,is_active,institute_id').eq('id', user.id).single();
     if (me?.role !== 'admin' || !me.is_active) return reply({ error: 'Admins only.' }, 403);
 
     const body = await req.json().catch(() => ({}));
     const audit = (action: string, recordId: string, details: unknown = null) =>
-        db.from('audit_log').insert({ actor_id: user.id, action, table_name: 'users', record_id: recordId, details });
+        db.from('audit_log').insert({ institute_id: me.institute_id, actor_id: user.id, action, table_name: 'users', record_id: recordId, details });
     const redirectTo = Deno.env.get('APP_URL');
 
     if (body.action === 'invite') {
         const email = String(body.email ?? '').trim().toLowerCase();
         const fullName = String(body.fullName ?? '').trim();
         if (!email.includes('@') || !fullName || !ROLES.includes(body.role)) return reply({ error: 'Enter name, email and role.' }, 400);
-        const saved = await db.from('invites').upsert({ email, full_name: fullName, role: body.role, invited_by: user.id });
+        const saved = await db.from('invites').upsert({ email, full_name: fullName, role: body.role, invited_by: user.id, institute_id: me.institute_id });
         if (saved.error) return reply({ error: saved.error.message }, 400);
         const { error } = await db.auth.admin.inviteUserByEmail(email, { redirectTo });
         if (error) {
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
         return reply({ ok: true });
     }
 
-    const { data: target } = await db.from('profiles').select('id,email,role,is_active').eq('id', String(body.userId ?? '')).single();
+    const { data: target } = await db.from('profiles').select('id,email,role,is_active').eq('id', String(body.userId ?? '')).eq('institute_id', me.institute_id).single();
     if (!target) return reply({ error: 'User not found.' }, 404);
 
     if (body.action === 'update') {

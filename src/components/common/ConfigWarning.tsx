@@ -74,7 +74,7 @@ export const ConfigWarning: React.FC = () => {
               <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontWeight: 600 }}>
                 supabase.com <ExternalLink size={11} style={{ display: 'inline' }} />
               </a>{' '}
-              and create a project for <strong>BrightPath CRM</strong>.
+              and create a project for <strong>this CRM</strong>.
             </li>
             <li>
               Open <strong>Project Settings &gt; API</strong>, and copy your <strong>Project URL</strong> and <strong>anon (public)</strong> API key.

@@ -284,3 +284,11 @@ export const MOCK_TASKS: Task[] = [
     assignee: MOCK_PROFILES[1]
   }
 ];
+
+// Demo dates move with today, so nothing looks weeks overdue
+const shift = Date.now() - Math.max(...MOCK_LEADS.map((l) => Date.parse(l.created_at))) - 3600000;
+for (const row of [...MOCK_LEADS, ...MOCK_FOLLOW_UPS, ...MOCK_ACTIVITIES] as unknown as Record<string, unknown>[]) {
+  for (const key of ['created_at', 'due_at', 'completed_at', 'updated_at']) {
+    if (typeof row[key] === 'string') row[key] = new Date(Date.parse(row[key] as string) + shift).toISOString();
+  }
+}
