@@ -47,6 +47,9 @@ export function checkSupabaseConfig(): SupabaseConfigStatus {
   };
 }
 
+// Read before the client consumes the URL: invite and reset links must show "set password"
+export const openedFromEmailLink = /type=(invite|recovery)/.test(window.location.hash + window.location.search);
+
 export const configStatus = checkSupabaseConfig();
 
 export const supabase: SupabaseClient | null = configStatus.isConfigured

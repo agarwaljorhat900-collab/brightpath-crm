@@ -7,6 +7,7 @@ import {
   GraduationCap,
   ShieldCheck,
   UserCheck,
+  Settings,
   X
 } from 'lucide-react';
 import { UserRole } from '../../types';
@@ -126,6 +127,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <History size={18} />
           <span>Activity Log</span>
         </button>
+
+        {currentRole === 'admin' && (
+          <button
+            type="button"
+            className={`nav-item ${activeTab === 'admin' ? 'active' : ''}`}
+            onClick={() => go('admin')}
+          >
+            <Settings size={18} />
+            <span>Admin Panel</span>
+          </button>
+        )}
       </nav>
 
       {/* Workshop Role Simulator & User Profile */}
@@ -161,7 +173,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <option value="admin">Administrator (Full Access)</option>
-              <option value="manager">Manager (Team Oversight)</option>
+              <option value="founder">Founder (All Data)</option>
               <option value="counsellor">Counsellor (Assigned Only)</option>
             </select>
           </div>
@@ -201,8 +213,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               {currentRole === 'admin'
                 ? 'Administrator'
-                : currentRole === 'manager'
-                  ? 'Manager'
+                : currentRole === 'founder'
+                  ? 'Founder'
                   : 'Counsellor'}
             </span>
           </div>

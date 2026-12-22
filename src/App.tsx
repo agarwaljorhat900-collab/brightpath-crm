@@ -9,6 +9,7 @@ import { DashboardView } from './features/dashboard/DashboardView';
 import { LeadsView } from './features/leads/LeadsView';
 import { FollowUpsView } from './features/followups/FollowUpsView';
 import { ActivitiesView } from './features/activities/ActivitiesView';
+import { AdminPanel } from './features/admin/AdminPanel';
 import { useAuth } from './context/AuthContext';
 import { leadService } from './services/leadService';
 import { followUpService } from './services/followUpService';
@@ -43,7 +44,9 @@ function AppContent() {
     role: currentRole,
     setDemoRole,
     isSupabaseConnected,
-    isPasswordRecovery
+    isPasswordRecovery,
+    hasNoAccess,
+    signOut
   } = useAuth();
 
   // Automatically open Set New Password modal when returning via a password reset email link
@@ -168,19 +171,17 @@ function AppContent() {
   }, [user, isGuestDemoMode, refreshLiveSupabaseData]);
 
   // Current active user name & id
-  const activeUserId = user?.id || (currentRole === 'admin' ? 'p-1' : currentRole === 'manager' ? 'p-2' : 'p-3');
-  const activeUserName = profile?.full_name || (currentRole === 'admin' ? 'Mehul Agarwal' : currentRole === 'manager' ? 'Rohit Sharma' : 'Pooja Nair');
+  const activeUserId = user?.id || (currentRole === 'admin' ? 'p-1' : currentRole === 'founder' ? 'p-2' : 'p-3');
+  const activeUserName = profile?.full_name || (currentRole === 'admin' ? 'Mehul Agarwal' : currentRole === 'founder' ? 'Rohit Sharma' : 'Pooja Nair');
 
   // Role Scoping (Section 12 & 15 of Master Spec)
-  // Counsellors only access leads assigned to them or created by them.
-  // Managers and Admins access team-wide data.
+  // Counsellors only access leads assigned to them.
+  // Founders and Admins access team-wide data.
   const accessibleLeads = useMemo(() => {
-    if (currentRole === 'admin' || currentRole === 'manager') {
+    if (currentRole === 'admin' || currentRole === 'founder') {
       return leads;
     }
-    return leads.filter(
-      (l) => l.assigned_to === activeUserId || l.created_by === activeUserId
-    );
+    return leads.filter((l) => l.assigned_to === activeUserId);
   }, [leads, currentRole, activeUserId]);
 
   const accessibleFollowUps = useMemo(() => {
@@ -203,6 +204,8 @@ function AppContent() {
 
   // Actions & Mutators
   const handleCreateLead = async (leadData: Omit<Lead, 'id' | 'created_at'>) => {
+    // Counsellors can only create enquiries assigned to themselves
+    if (currentRole === 'counsellor') leadData = { ...leadData, assigned_to: activeUserId };
     const localId = `l-${Date.now()}`;
     const newLead: Lead = {
       ...leadData,
@@ -531,7 +534,13 @@ function AppContent() {
         )}
 
         {/* Private Staff Portal Gate when unauthenticated and live Supabase connected */}
-        {!user && isSupabaseConnected && !isGuestDemoMode ? (
+        {hasNoAccess ? (
+          <div style={{ padding: '48px 24px', textAlign: 'center' }}>
+            <h2>No access</h2>
+            <p>This account is not invited or has been deactivated. Ask your Admin.</p>
+            <button type="button" className="btn-primary" onClick={() => signOut()}>Sign Out</button>
+          </div>
+        ) : !user && isSupabaseConnected && !isGuestDemoMode ? (
           <div
             style={{
               display: 'flex',
@@ -606,26 +615,6 @@ function AppContent() {
                   <ArrowRight size={16} />
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthModalMode('signup');
-                    setIsAuthModalOpen(true);
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '12px',
-                    borderRadius: '8px',
-                    background: '#ffffff',
-                    color: '#334155',
-                    fontWeight: 600,
-                    fontSize: '0.925rem',
-                    border: '1px solid #cbd5e1',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Register New Counsellor Account
-                </button>
               </div>
 
               <div style={{ marginTop: '24px', borderTop: '1px solid #f1f5f9', paddingTop: '16px' }}>
@@ -719,7 +708,7 @@ function AppContent() {
               {activeTab === 'leads' && (
                 <LeadsView
                   leads={accessibleLeads}
-                  profiles={profiles}
+                  profiles={profiles.filter((p) => p.is_active !== false)}
                   followUps={accessibleFollowUps}
                   activities={accessibleActivities}
                   currentRole={currentRole}
@@ -740,6 +729,16 @@ function AppContent() {
                   onToggleFollowUpStatus={handleToggleFollowUpStatus}
                   onSelectLead={handleSelectLeadFromAnywhere}
                   onScheduleFollowUp={handleScheduleFollowUp}
+                />
+              )}
+
+              {activeTab === 'admin' && currentRole === 'admin' && (
+                <AdminPanel
+                  profiles={profiles}
+                  leads={leads}
+                  isLive={!!user}
+                  currentUserId={activeUserId}
+                  onChanged={refreshLiveSupabaseData}
                 />
               )}
 

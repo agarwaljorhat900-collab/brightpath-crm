@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, configStatus } from '../lib/supabaseClient';
+import { supabase, configStatus, openedFromEmailLink } from '../lib/supabaseClient';
 import { Profile, UserRole } from '../types';
 import { MOCK_PROFILES } from '../services/mockData';
 
@@ -9,11 +9,11 @@ interface AuthContextType {
   profile: Profile | null;
   session: Session | null;
   role: UserRole;
+  hasNoAccess: boolean;
   isLoading: boolean;
   isSupabaseConnected: boolean;
   isPasswordRecovery: boolean;
   signInWithPassword: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUpWithPassword: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   requestPasswordReset: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
   cancelPasswordRecovery: () => void;
@@ -29,7 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(openedFromEmailLink);
 
   // Workshop demo role fallback when Supabase is unconfigured or in demo mode
   const [demoRole, setDemoRole] = useState<UserRole>('admin');
@@ -72,17 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(session?.user ?? null);
       if (session?.user) {
         const userProfile = await fetchProfile(session.user.id);
-        if (userProfile) {
-          setProfile(userProfile);
-        } else {
-          // If trigger didn't run, create minimal profile
-          const fallback: Profile = {
-            id: session.user.id,
-            full_name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User',
-            role: 'counsellor'
-          };
-          setProfile(fallback);
-        }
+        setProfile(userProfile);
       }
       setIsLoading(false);
     });
@@ -100,21 +90,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (session?.user) {
         const userProfile = await fetchProfile(session.user.id);
-        setProfile(userProfile || {
-          id: session.user.id,
-          full_name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User',
-          role: 'counsellor'
-        });
+        setProfile(userProfile);
       } else {
         setProfile(null);
       }
       setIsLoading(false);
     });
-
-    // Fallback: detect recovery link parameters if already in the URL on load
-    if (window.location.hash.includes('type=recovery') || window.location.search.includes('type=recovery')) {
-      setIsPasswordRecovery(true);
-    }
 
     return () => {
       subscription.unsubscribe();
@@ -126,22 +107,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: new Error('Supabase is not configured.') };
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error ? new Error(error.message) : null };
-  };
-
-  const signUpWithPassword = async (email: string, password: string, fullName: string) => {
-    if (!supabase) {
-      return { error: new Error('Supabase is not configured.') };
-    }
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName
-        }
-      }
-    });
     return { error: error ? new Error(error.message) : null };
   };
 
@@ -193,12 +158,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Determine effective role
+  // A signed-in user without an active profile gets the lowest role and no access
   const effectiveRole: UserRole = useMemo(() => {
-    if (isSupabaseConnected && profile) {
-      return profile.role;
+    if (isSupabaseConnected && user) {
+      return profile?.role ?? 'counsellor';
     }
     return demoRole;
-  }, [isSupabaseConnected, profile, demoRole]);
+  }, [isSupabaseConnected, user, profile, demoRole]);
+  const hasNoAccess = !!user && !isLoading && (!profile || profile.is_active === false);
 
   return (
     <AuthContext.Provider
@@ -207,11 +174,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profile,
         session,
         role: effectiveRole,
+        hasNoAccess,
         isLoading,
         isSupabaseConnected,
         isPasswordRecovery,
         signInWithPassword,
-        signUpWithPassword,
         requestPasswordReset,
         updatePassword,
         cancelPasswordRecovery,

@@ -554,21 +554,23 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                   </select>
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
-                    Assign Counsellor
-                  </label>
-                  <select
-                    value={formAssignee}
-                    onChange={(e) => setFormAssignee(e.target.value)}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem', background: '#fff' }}
-                  >
-                    <option value="">Unassigned</option>
-                    {profiles.map((p) => (
-                      <option key={p.id} value={p.id}>{p.full_name} ({p.role})</option>
-                    ))}
-                  </select>
-                </div>
+                {currentRole !== 'counsellor' && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
+                      Assign Counsellor
+                    </label>
+                    <select
+                      value={formAssignee}
+                      onChange={(e) => setFormAssignee(e.target.value)}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.875rem', background: '#fff' }}
+                    >
+                      <option value="">Unassigned</option>
+                      {profiles.map((p) => (
+                        <option key={p.id} value={p.id}>{p.full_name} ({p.role})</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div>

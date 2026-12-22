@@ -434,7 +434,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectLead
 }) => {
   const now = new Date();
-  const isAdmin = currentRole === 'admin';
+  const isAdmin = currentRole === 'admin' || currentRole === 'founder'; // full analytics
 
   // Core KPI metrics
   const totalLeads = leads.length;
@@ -448,8 +448,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Admin-only: estimated total revenue potential
   const totalRevenuePotential = isAdmin
     ? leads
-        .filter((l) => l.status !== 'Lost')
-        .reduce((sum, l) => sum + (COURSE_TUITION_MAP[l.course_interest] || 40000), 0)
+      .filter((l) => l.status !== 'Lost')
+      .reduce((sum, l) => sum + (COURSE_TUITION_MAP[l.course_interest] || 40000), 0)
     : 0;
 
   const formatINR = (val: number) => {
@@ -493,7 +493,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Admin-only: staff performance (leads per counsellor)
   const staffPerformance = profiles
-    .filter((p) => p.role === 'counsellor' || p.role === 'manager')
+    .filter((p) => p.role === 'counsellor' || p.role === 'founder')
     .map((p) => ({
       name: p.full_name,
       role: p.role,
@@ -562,7 +562,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {isAdmin && (
               <span className="admin-badge-pill">
                 <Lock size={10} />
-                Admin Analytics Enabled
+                Full Analytics Enabled
               </span>
             )}
           </div>
@@ -734,7 +734,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               }}
             >
               <Lock size={12} />
-              Administrator Analytics &mdash; Confidential
+              Management Analytics &mdash; Confidential
               <BarChart3 size={13} />
             </div>
             <div style={{ flex: 1, height: '1px', background: 'linear-gradient(to left, #e2e8f0, transparent)' }} />
@@ -855,7 +855,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 data={COURSES.map((course, i) => ({
                   label: course,
                   value: leads.filter((l) => l.course_interest === course).length,
-                  color: ['#6366f1','#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ec4899'][i % 6]
+                  color: ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'][i % 6]
                 }))}
               />
             </div>
@@ -896,7 +896,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <div style={{
                             width: '28px', height: '28px', borderRadius: '50%',
-                            background: `linear-gradient(135deg, ${['#6366f1','#0ea5e9','#10b981','#f59e0b','#8b5cf6','#ec4899'][i % 6]} 0%, #0f172a 100%)`,
+                            background: `linear-gradient(135deg, ${['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'][i % 6]} 0%, #0f172a 100%)`,
                             color: '#fff', fontSize: '0.68rem', fontWeight: 700,
                             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                           }}>
@@ -936,10 +936,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="confidential-watermark" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', padding: '32px' }}>
           <Lock size={30} color="#94a3b8" />
           <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 600, color: '#475569' }}>
-            Advanced Analytics — Administrator Access Only
+            Advanced Analytics — Admin and Founder Only
           </p>
           <p style={{ margin: 0, fontSize: '0.8rem', color: '#94a3b8', textAlign: 'center', maxWidth: '380px' }}>
-            Revenue intelligence, programme demand graphs, 7-day trend analysis, source mix, and counsellor performance data are restricted to the Academy Administrator role.
+            Revenue intelligence, programme demand graphs, 7-day trend analysis, source mix, and counsellor performance data are restricted to the Admin and Founder roles.
           </p>
         </div>
       )}

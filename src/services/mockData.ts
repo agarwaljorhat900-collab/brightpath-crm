@@ -4,13 +4,13 @@ export const MOCK_PROFILES: Profile[] = [
   {
     id: 'p-1',
     full_name: 'Mehul Agarwal',
-    role: 'admin',
+    role: 'founder',
     created_at: '2026-11-01T09:00:00Z'
   },
   {
     id: 'p-2',
     full_name: 'Rohit Sharma',
-    role: 'manager',
+    role: 'admin',
     created_at: '2026-11-02T10:00:00Z'
   },
   {
