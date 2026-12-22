@@ -19,7 +19,7 @@ BEGIN
   ELSE
     -- 2. Update profile to 'admin'
     UPDATE public.profiles
-    SET role = 'admin', updated_at = now()
+    SET role = 'admin', is_active = true, updated_at = now()
     WHERE id = target_user_id;
 
     RAISE NOTICE 'Successfully promoted user % (%) to administrator.', target_email, target_user_id;

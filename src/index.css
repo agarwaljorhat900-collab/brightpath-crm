@@ -41,3 +41,22 @@ body {
 button, input, select, textarea {
   font-family: inherit;
 }
+
+/* Shared pieces for the newer screens */
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.card { background: #fff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+.stack input, .stack select, .stack textarea, .row input, .row select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: #fff; color: #0f172a; max-width: 100%; box-sizing: border-box; }
+.btn, .btn-wa, .btn-call { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; font-size: .85rem; font-weight: 600; text-decoration: none; }
+.btn-wa { background: #15803d; border-color: #15803d; color: #fff; }
+.public { max-width: 520px; margin: 0 auto; padding: 16px; }
+
+@media (max-width: 767px) {
+  .cards-table thead { display: none; }
+  .cards-table, .cards-table tbody, .cards-table tr, .cards-table td { display: block; width: 100%; box-sizing: border-box; }
+  .cards-table tr { border: 1px solid #e2e8f0; border-radius: 12px; margin: 8px 0; padding: 6px 0; }
+  .cards-table td { padding: 4px 12px !important; text-align: left !important; }
+  .crm-topbar { flex-wrap: wrap; }
+  .topbar-actions { flex-wrap: wrap; justify-content: flex-end; width: 100%; }
+  .crm-content h1, .crm-content h2 { overflow-wrap: anywhere; line-height: 1.25; }
+}
